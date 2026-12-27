@@ -34,8 +34,8 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::pkgdown, local::.
-          needs: recompute
+          extra-packages: any::pkgdown, any::finna, any::finto, any::dplyr, any::ggplot2, local::.
+          needs: website
 
       - name: Force reinstall cli
         run: |
@@ -46,21 +46,6 @@ jobs:
 
       - name: Build site
         run: |
-          echo 'Configuring _pkgdown.yaml...'
-          echo "navbar:" > ./_pkgdown.yaml
-          echo "  structure:" >> ./_pkgdown.yaml
-          echo "    right:" >> ./_pkgdown.yaml
-          echo "      - GitHub" >> ./_pkgdown.yaml
-          echo "      - Reference" >> ./_pkgdown.yaml
-          echo "  links:" >> ./_pkgdown.yaml
-          echo "    - title: GitHub" >> ./_pkgdown.yaml
-          echo "      href: https://github.com/ake123/SkosmosR" >> ./_pkgdown.yaml
-          echo "    - title: Reference" >> ./_pkgdown.yaml
-          echo "      href: reference/index.html" >> ./_pkgdown.yaml
-          echo "llm-docs: false" >> ./_pkgdown.yaml
-          echo "template:" >> ./_pkgdown.yaml
-          echo "  bootstrap: 5" >> ./_pkgdown.yaml
-
           rm -rf docs/
 
           Rscript -e 'pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)'
