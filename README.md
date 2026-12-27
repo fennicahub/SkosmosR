@@ -24,7 +24,7 @@ SkosmosR is not yet on CRAN. Install it from GitHub:
 
 ```r
 # install.packages("remotes")
-remotes::install_github("ake123/SkosmosR")
+remotes::install_github("fennicahub/SkosmosR")
 ```
 
 ## Getting started
@@ -67,7 +67,7 @@ The URI identifies the same concept in every language: `skosmos_label(forest, "s
 
 ## Applied example: analysing Fennica bibliographic data
 
-How much of Fennica, the Finnish national bibliography, does a subject search for *metsät* (forests) miss? The article [Finding more of Fennica with a controlled vocabulary](https://ake123.github.io/SkosmosR/articles/fennica-workflow.html) answers this with three packages:
+How much of Fennica, the Finnish national bibliography, does a subject search for *metsät* (forests) miss? The article [Finding more of Fennica with a controlled vocabulary](https://fennicahub.github.io/SkosmosR/articles/fennica-workflow.html) answers this with three packages:
 
 | Package | Role |
 | --- | --- |
@@ -92,7 +92,7 @@ Explore the bundled registry of public compatibility examples:
 skosmos_instances()
 ```
 
-The registry includes services in cultural heritage, agriculture, linguistics, psychology, climate and other domains; the [Compatible services](https://ake123.github.io/SkosmosR/articles/compatible-services.html) article has an example for each. Endpoints and capabilities may change, and the registry is not an exhaustive list of installations.
+The registry includes services in cultural heritage, agriculture, linguistics, psychology, climate and other domains; the [Compatible services](https://fennicahub.github.io/SkosmosR/articles/compatible-services.html) article has an example for each. Endpoints and capabilities may change, and the registry is not an exhaustive list of installations.
 
 ## Working with the results
 
@@ -100,10 +100,10 @@ High-level JSON functions return tibbles, with nested structures retained as lis
 
 ## Documentation and contributions
 
-- [Getting started](https://ake123.github.io/SkosmosR/articles/getting-started.html)
-- [Finding more of Fennica with a controlled vocabulary](https://ake123.github.io/SkosmosR/articles/fennica-workflow.html)
-- [Compatible services](https://ake123.github.io/SkosmosR/articles/compatible-services.html)
-- [Function guide](https://ake123.github.io/SkosmosR/articles/function-reference.html) and [reference](https://ake123.github.io/SkosmosR/reference/index.html)
-- [Report an issue or suggest an improvement](https://github.com/ake123/SkosmosR/issues)
+- [Getting started](https://fennicahub.github.io/SkosmosR/articles/getting-started.html)
+- [Finding more of Fennica with a controlled vocabulary](https://fennicahub.github.io/SkosmosR/articles/fennica-workflow.html)
+- [Compatible services](https://fennicahub.github.io/SkosmosR/articles/compatible-services.html)
+- [Function guide](https://fennicahub.github.io/SkosmosR/articles/function-reference.html) and [reference](https://fennicahub.github.io/SkosmosR/reference/index.html)
+- [Report an issue or suggest an improvement](https://github.com/fennicahub/SkosmosR/issues)
 
 When reusing vocabulary data, cite the source service and follow its licensing and attribution requirements.
