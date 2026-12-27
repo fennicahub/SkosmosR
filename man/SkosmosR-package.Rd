@@ -21,9 +21,9 @@ Start with \code{\link[=skosmos_client]{skosmos_client()}} to connect to a servi
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://ake123.github.io/SkosmosR/}
-  \item \url{https://github.com/ake123/SkosmosR}
-  \item Report bugs at \url{https://github.com/ake123/SkosmosR/issues}
+  \item \url{https://fennicahub.github.io/SkosmosR/}
+  \item \url{https://github.com/fennicahub/SkosmosR}
+  \item Report bugs at \url{https://github.com/fennicahub/SkosmosR/issues}
 }
 
 }

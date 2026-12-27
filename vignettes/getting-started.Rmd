@@ -18,7 +18,7 @@ services such as [Finto](https://finto.fi/) in Finland,
 SkosmosR lets you query any of these services from R. This guide walks through
 the basics with Finto, then shows that the same code works on another service.
 For a complete research example, see
-[Finding more of Fennica with a controlled vocabulary](https://ake123.github.io/SkosmosR/articles/fennica-workflow.html).
+[Finding more of Fennica with a controlled vocabulary](https://fennicahub.github.io/SkosmosR/articles/fennica-workflow.html).
 
 The examples call live web services, so they are shown here without output.
 

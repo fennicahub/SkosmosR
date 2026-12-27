@@ -29,8 +29,8 @@ Suggests:
 Config/testthat/edition: 3
 Config/Needs/website: finna, finto, dplyr, ggplot2
 VignetteBuilder: knitr
-URL: https://ake123.github.io/SkosmosR/, https://github.com/ake123/SkosmosR
-BugReports: https://github.com/ake123/SkosmosR/issues
+URL: https://fennicahub.github.io/SkosmosR/, https://github.com/fennicahub/SkosmosR
+BugReports: https://github.com/fennicahub/SkosmosR/issues
 Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.1.0)
 Config/roxygen2/version: 8.0.0
