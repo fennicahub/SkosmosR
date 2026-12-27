@@ -4,13 +4,24 @@
 \name{SkosmosR-package}
 \alias{SkosmosR}
 \alias{SkosmosR-package}
-\title{SkosmosR}
+\title{SkosmosR: explore controlled vocabularies published with Skosmos}
 \description{
-General-purpose access to Skosmos REST APIs from R.
+Skosmos is open-source software for publishing controlled vocabularies and
+thesauri: concepts with labels in several languages and links between
+broader, narrower and related concepts. Services such as Finto, the UNESCO
+Thesaurus and AGROVOC run on it. SkosmosR queries any of these services
+from R through their REST API and returns tibbles.
+}
+\details{
+Start with \code{\link[=skosmos_client]{skosmos_client()}} to connect to a service, then use
+\code{\link[=skosmos_lookup]{skosmos_lookup()}} or \code{\link[=skosmos_search]{skosmos_search()}} to find concepts and
+\code{\link[=skosmos_concept]{skosmos_concept()}} with \code{\link[=skosmos_narrower]{skosmos_narrower()}}, \code{\link[=skosmos_broader]{skosmos_broader()}} and
+\code{\link[=skosmos_label]{skosmos_label()}} to explore them. See \code{vignette("getting-started", package = "SkosmosR")}.
 }
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://ake123.github.io/SkosmosR/}
   \item \url{https://github.com/ake123/SkosmosR}
   \item Report bugs at \url{https://github.com/ake123/SkosmosR/issues}
 }

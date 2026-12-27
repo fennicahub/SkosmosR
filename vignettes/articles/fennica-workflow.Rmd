@@ -1,0 +1,354 @@
+---
+title: "Finding more of Fennica with a controlled vocabulary"
+---
+
+```{r options, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  message = FALSE,
+  warning = FALSE,
+  fig.width = 7.5,
+  fig.height = 4.5,
+  dpi = 150
+)
+```
+
+Suppose you want every publication in Fennica, the Finnish national
+bibliography, that is about forests. A subject search for *metsät* (forests)
+finds the records indexed with exactly that term. But cataloguers often use a
+more specific concept, such as *havumetsät* (coniferous forests) or
+*aarniometsät* (primeval forests), and Swedish-language publications may carry
+the Swedish label *skogar*. A search for *metsät* never sees those records.
+
+A controlled vocabulary records how these terms relate. This article uses the
+General Finnish Ontology (YSO) to widen the search, then measures how much more
+of Fennica the wider search finds.
+
+| Step | Package | Role in this workflow |
+| --- | --- | --- |
+| 1 | **SkosmosR** | Finds the concept *forests* in YSO and lists its narrower concepts with Finnish, Swedish and English labels. The same code works with any Skosmos vocabulary service. |
+| 2–4 | [finna](https://fennicahub.github.io/finna/) | Counts and retrieves Fennica records through the Finna API; dplyr combines them. |
+| 5 | [finto](https://fennicahub.github.io/finto/) | Adds Finto-specific person data: turns author identifiers in Fennica records into names, life dates and professions from KANTO. |
+
+ggplot2 draws the figure. This page is rebuilt from
+the live services whenever the website is built, so the numbers describe YSO
+and Fennica on the build date shown at the end.
+
+```{r setup}
+library(SkosmosR)
+library(finna)
+library(dplyr)
+library(ggplot2)
+
+finto_api <- skosmos_client("https://api.finto.fi/rest/v1/")
+`%||%` <- function(x, y) if (is.null(x)) y else x
+
+# Run the live examples only if both services respond.
+services_up <- skosmos_ping(finto_api) && isTRUE(finna::check_api_access())
+knitr::opts_chunk$set(eval = services_up)
+```
+
+```{r offline-note, eval = !services_up, echo = FALSE, results = "asis"}
+cat("> Finto or Finna could not be reached when this page was built, so the",
+    "code below is shown without results.\n")
+```
+
+## 1. Find the concept and its narrower concepts (SkosmosR)
+
+Look up the Finnish label in YSO. The result gives the concept's URI, the
+identifier that stays the same in every language.
+
+```{r lookup}
+hits <- skosmos_lookup(finto_api, "yso", "metsät", lang = "fi")
+select(hits, any_of(c("uri", "prefLabel", "lang")))
+
+forest_uri <- unique(hits$uri)
+stopifnot(length(forest_uri) == 1)
+forest <- skosmos_concept(finto_api, "yso", forest_uri)
+```
+
+Collect the preferred label of the concept and of each narrower concept in
+Finnish, Swedish and English. `skosmos_narrower()` returns the narrower
+concepts' labels directly, so this takes two requests per language.
+
+```{r labels}
+concept_labels <- function(lang) {
+  seed <- skosmos_label(forest, lang)$prefLabel[[1]]
+  narrower <- skosmos_narrower(forest, lang)
+  out <- tibble(
+    uri = c(forest_uri, narrower$uri),
+    label = c(seed, narrower$prefLabel)
+  )
+  names(out)[2] <- lang
+  out
+}
+
+concepts <- concept_labels("fi") |>
+  left_join(concept_labels("sv"), by = "uri") |>
+  left_join(concept_labels("en"), by = "uri") |>
+  mutate(relation = if_else(uri == forest_uri, "seed", "narrower"))
+
+print(select(concepts, relation, fi, sv, en), n = Inf)
+```
+
+Each row is one concept. Its URI ties the three labels together, which is what
+lets the next steps search in two languages at once.
+
+## 2. Measure what each term adds (finna)
+
+`search_finna()` reports the total number of matching records as the
+`result_count` attribute. Requesting one record (`limit = 1`) is enough to read
+it. The helper below also stops with Finna's own error message if a search
+fails.
+
+```{r finna-helpers}
+finna_search <- function(lookfor, limit) {
+  problem <- NULL
+  res <- withCallingHandlers(
+    search_finna(lookfor, type = "Subject", filters = 'collection:"FEN"',
+                 limit = limit),
+    warning = function(w) {
+      problem <<- conditionMessage(w)
+      invokeRestart("muffleWarning")
+    }
+  )
+  if (is.null(res)) {
+    stop("Finna could not answer the search ", substr(lookfor, 1, 80), ": ",
+         problem %||% "no response", call. = FALSE)
+  }
+  res
+}
+
+fennica_count <- function(lookfor) {
+  as.integer(attr(finna_search(lookfor, limit = 1), "result_count"))
+}
+
+seed_fi <- concepts$fi[concepts$relation == "seed"]
+baseline <- fennica_count(paste0('"', seed_fi, '"'))
+baseline
+```
+
+That is the baseline: Fennica records with the subject *metsät*.
+
+To see what the other terms add, ask Finna for each term's records that are
+**not** also indexed as *metsät*, and combine them in R. Each search is short:
+Finna answers OR queries of a few dozen phrases but returns a server error for
+the roughly 50 phrases that both languages together would need. Combining
+record IDs in R also counts each record once, even when it carries several of
+the narrower concepts.
+
+```{r beyond-seed}
+# Every label to try, Finnish narrower concepts first, then Swedish labels
+# (including the Swedish label of the seed concept itself).
+term_sources <- bind_rows(
+  tibble(term = concepts$fi[concepts$relation == "narrower"],
+         source = "Finnish narrower concepts"),
+  tibble(term = concepts$sv, source = "Swedish labels")
+) |>
+  filter(!is.na(term), nzchar(term)) |>
+  distinct(term, .keep_all = TRUE)
+
+# Records indexed with `term` but not with the seed term
+records_beyond_seed <- function(term, source) {
+  res <- finna_search(paste0('"', term, '" NOT "', seed_fi, '"'), limit = Inf)
+  if (nrow(res) == 0) return(NULL)
+  tibble(id = res$id, Title = res$Title, Year = res$Year,
+         Subjects = res$Subjects, term = term, source = source)
+}
+
+beyond <- bind_rows(Map(records_beyond_seed, term_sources$term,
+                        term_sources$source))
+
+term_sources |>
+  mutate(en = coalesce(concepts$en[match(term, concepts$fi)],
+                       concepts$en[match(term, concepts$sv)])) |>
+  left_join(count(beyond, term, name = "records_without_metsat"), by = "term") |>
+  mutate(records_without_metsat = coalesce(records_without_metsat, 0L)) |>
+  arrange(desc(records_without_metsat)) |>
+  print(n = Inf)
+```
+
+Each row shows how many Fennica records carry that label but not *metsät*.
+A record can carry several of these labels, so the rows overlap; the next step
+counts each record once.
+
+## 3. Compare the narrow and the wide search
+
+Three searches, each wider than the last:
+
+1. the single Finnish term *metsät*
+2. *metsät* and all its narrower concepts, in Finnish
+3. the same concepts in Finnish and Swedish
+
+```{r strategies}
+# `beyond` lists Finnish terms first, so distinct() credits a record to the
+# Finnish narrower concepts whenever one of them finds it.
+added_fi  <- beyond |> filter(source == "Finnish narrower concepts") |>
+  distinct(id, .keep_all = TRUE)
+added_all <- beyond |> distinct(id, .keep_all = TRUE)
+
+strategies <- tibble(
+  strategy = c("1. 'metsät' only",
+               "2. + narrower concepts (Finnish)",
+               "3. + Swedish labels"),
+  records = baseline + c(0L, nrow(added_fi), nrow(added_all))
+) |>
+  mutate(more_than_1 = records - baseline,
+         percent_more = round(100 * more_than_1 / baseline, 1))
+strategies
+```
+
+The Finnish search (2) is still short enough to send to Finna as one OR query,
+which gives an independent check on the counts combined in R:
+
+```{r cross-check}
+fi_terms <- c(seed_fi, term_sources$term[term_sources$source ==
+                                           "Finnish narrower concepts"])
+one_query <- fennica_count(paste0('"', fi_terms, '"', collapse = " OR "))
+c(combined_in_R = strategies$records[2], one_OR_query = one_query)
+
+# The two should agree; allow for records indexed while the page was built.
+if (abs(one_query - strategies$records[2]) > 0.005 * one_query) {
+  stop("Counts combined in R do not match the single OR query.")
+}
+```
+
+```{r headline, include = FALSE}
+fmt <- function(x) format(x, big.mark = " ")
+headline <- sprintf(
+  paste("Adding the narrower concepts finds %s more Fennica records than",
+        "*metsät* alone (+%s%%). Searching their Swedish labels too raises",
+        "that to %s more (+%s%%)."),
+  fmt(strategies$more_than_1[2]), strategies$percent_more[2],
+  fmt(strategies$more_than_1[3]), strategies$percent_more[3]
+)
+```
+
+`r if (exists("headline")) paste("**Result.**", headline) else ""`
+
+### When the missed records were published
+
+The records that only the wider searches find, by decade of publication:
+
+```{r by-decade}
+missed_by_decade <- added_all |>
+  mutate(year = suppressWarnings(as.integer(substr(Year, 1, 4))),
+         decade = year %/% 10 * 10) |>
+  filter(!is.na(decade), decade >= 1800) |>
+  count(decade, source, name = "records")
+```
+
+```{r plot, fig.alt = "Stacked bar chart of Fennica records found only by the wider subject searches, by decade of publication, split into records found through Finnish narrower concepts and records found only through Swedish labels."}
+ggplot(missed_by_decade, aes(decade, records, fill = source)) +
+  geom_col(width = 8, colour = "white", linewidth = 0.4,
+           position = position_stack(reverse = TRUE)) +
+  scale_fill_manual(
+    values = c("Finnish narrower concepts" = "#2370cd",
+               "Swedish labels" = "#84b9f3"),
+    name = NULL
+  ) +
+  scale_x_continuous(breaks = seq(1800, 2020, by = 20),
+                     labels = paste0(seq(1800, 2020, by = 20), "s")) +
+  scale_y_continuous(labels = \(x) format(x, big.mark = " ")) +
+  labs(
+    x = NULL,
+    y = "Records missed by 'metsät' alone",
+    title = "Forest-related Fennica records that a search for 'metsät' misses",
+    caption = paste0("Subject searches in Finna, collection FEN. Built ",
+                     format(Sys.Date()), ".")
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "top", legend.justification = "left",
+        panel.grid.minor = element_blank(),
+        panel.grid.major.x = element_blank())
+```
+
+Records without a publication year are left out of the figure.
+
+## 4. Look at what the narrow search missed
+
+One record for each of the first few terms from each source. Check their
+subjects to judge whether they really are about forests.
+
+```{r missed}
+added_all |>
+  group_by(source) |>
+  distinct(term, .keep_all = TRUE) |>   # one example per term
+  slice_head(n = 5) |>
+  ungroup() |>
+  mutate(Subjects = ifelse(nchar(Subjects) > 70,
+                           paste0(substr(Subjects, 1, 67), "..."), Subjects)) |>
+  select(source, term, Title, Year, Subjects) |>
+  knitr::kable()
+```
+
+## 5. Add people: authors from KANTO (finto)
+
+Fennica's MARC records identify their authors with KANTO identifiers (fields
+100 and 700, subfield 0). Reading a KANTO person record (names, life dates,
+professions) is Finto-specific work that finto already does, so this step uses
+finto rather than SkosmosR.
+
+The Finna search API returns author names but not these identifiers, so this
+step uses the sample of 300 Fennica MARC records bundled with finna rather than
+the forest records above.
+
+```{r kanto}
+data("fennica_subset", package = "finna")
+
+with_ids <- fennica_subset |>
+  filter(grepl("[0-9]{9}", author_ID)) |>
+  slice_head(n = 3)
+
+people <- tryCatch(
+  finto::get_kanto(with_ids),
+  error = function(e) NULL
+)
+
+if (is.null(people)) {
+  cat("KANTO could not be queried when this page was built.\n")
+} else {
+  people |>
+    select(any_of(c("author_ID", "prefLabel", "birthDate", "deathDate",
+                    "profession_labels"))) |>
+    knitr::kable()
+}
+```
+
+finna's article [Fennica authors in Kanto](https://fennicahub.github.io/finna/articles/fennica_authors_kanto.html)
+shows how to join this person data back to the bibliographic records.
+
+## Limits of this comparison
+
+- Finna matches subject *labels*, not concept URIs, so a search can include
+  records where the same word appears in another vocabulary or as a free
+  keyword.
+- Narrower concepts are only one level deep here. `skosmos_narrower_transitive()`
+  returns the whole branch if you need it, but more terms mean more searches.
+- The Swedish labels are searched as given in YSO. Swedish-language records
+  indexed with another Swedish vocabulary may use other words.
+- Cataloguing practice has changed over time, so differences between decades
+  reflect indexing as well as publishing.
+
+## Build information
+
+```{r build-info}
+Sys.Date()
+sapply(c("SkosmosR", "finna", "finto"), \(p) as.character(packageVersion(p)))
+```
+
+To keep the exact data behind a published analysis, save the inputs and
+results alongside your code:
+
+```{r save, eval = FALSE}
+saveRDS(
+  list(accessed = Sys.time(), concepts = concepts, baseline = baseline,
+       beyond = beyond, strategies = strategies, session = sessionInfo()),
+  "fennica-forests.rds"
+)
+```
+
+Sources: [Finto / YSO](https://finto.fi/yso/en/), [Finna API](https://api.finna.fi/)
+and [Skosmos](https://skosmos.org/). Follow each service's terms for reuse and
+attribution.

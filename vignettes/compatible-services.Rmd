@@ -1,0 +1,188 @@
+---
+title: "Compatible Skosmos services"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Compatible Skosmos services}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+Skosmos is self-hosted, so there is no central list of installations. This
+article collects public services that have been tested with SkosmosR, with one
+example for each. Services can move, change their vocabularies or go offline,
+so check the endpoint with `skosmos_ping()` first. The examples call live
+services and are shown without output.
+
+```{r setup, eval = FALSE}
+library(SkosmosR)
+```
+
+The same registry is available in R:
+
+```{r registry, eval = FALSE}
+skosmos_instances()
+skosmos_test_registry()
+```
+
+Every example follows the same pattern: create a client from the REST base
+URL, list the vocabularies, then search or explore a concept.
+
+```{r pattern, eval = FALSE}
+client <- skosmos_client("<REST base URL>")
+skosmos_vocabularies(client, lang = "en")
+skosmos_search(client, query = "data", lang = "en", maxhits = 5)
+```
+
+## Libraries and cultural heritage
+
+### Finto (National Library of Finland)
+
+```{r finto, eval = FALSE}
+client <- skosmos_client("https://api.finto.fi/rest/v1/")
+skosmos_vocabularies(client, "en")
+skosmos_vocabulary_search(client, "yso", "forest", lang = "en")
+```
+
+### UNESCO Thesaurus
+
+```{r unesco, eval = FALSE}
+client <- skosmos_client("https://vocabularies.unesco.org/rest/v1/")
+skosmos_vocabularies(client, "en")
+skosmos_search(client, "education", lang = "en", maxhits = 10)
+```
+
+### University of Oslo Library
+
+```{r uio, eval = FALSE}
+client <- skosmos_client("https://data.ub.uio.no/skosmos/rest/v1/")
+skosmos_vocabularies(client, "en")
+skosmos_search(client, "history", lang = "en", maxhits = 10)
+```
+
+### University of Bologna, DH.arc
+
+```{r dharc, eval = FALSE}
+client <- skosmos_client("https://lab.dharc.unibo.it/skosmos/rest/v1/")
+skosmos_vocabularies(client, "en")
+skosmos_search(client, "art", lang = "en", maxhits = 10)
+```
+
+### Loterre (INIST-CNRS)
+
+```{r loterre, eval = FALSE}
+client <- skosmos_client("https://skosmos.loterre.fr/rest/v1/")
+skosmos_vocabularies(client, "en")
+skosmos_search(client, "science", lang = "en", maxhits = 10)
+```
+
+## Agriculture and environment
+
+### FAO AGROVOC
+
+```{r agrovoc, eval = FALSE}
+client <- skosmos_client("https://agrovoc.fao.org/browse/rest/v1/")
+skosmos_search(client, "forest", lang = "en", maxhits = 10)
+
+forest <- skosmos_concept(client, "agrovoc",
+                          "http://aims.fao.org/aos/agrovoc/c_3077")
+skosmos_label(forest, "en")
+skosmos_broader(forest, "en")
+```
+
+### MET Norway
+
+The REST root of this service is not derived from its user-interface or SPARQL
+addresses; use the URL below.
+
+```{r metno, eval = FALSE}
+client <- skosmos_client("https://vocab.met.no/rest/v1/")
+skosmos_vocabularies(client, "en")
+skosmos_vocabulary_search(client, "CFSTDN", query = "air_temperature",
+                          lang = "en", maxhits = 10)
+```
+
+### ACTRIS (NILU)
+
+```{r actris, eval = FALSE}
+client <- skosmos_client("https://vocabulary.actris.nilu.no/skosmos/rest/v1/")
+skosmos_vocabularies(client, "en")
+skosmos_search(client, "atmosphere", lang = "en", maxhits = 10)
+```
+
+## Language resources
+
+### ILC4CLARIN (CNR)
+
+This service hosts many vocabularies, which makes it a useful test of
+`skosmos_vocabulary()` across different configurations.
+
+```{r ilc4clarin, eval = FALSE}
+client <- skosmos_client(
+  "https://vocabs.ilc4clarin.ilc.cnr.it/skosmos/rest/v1/"
+)
+vocabs <- skosmos_vocabularies(client, "en")
+vocabs
+skosmos_vocabulary(client, "agroterm", "en")
+```
+
+### CLARIN CLAVAS
+
+```{r clavas, eval = FALSE}
+client <- skosmos_client("https://vocabularies.clarin.eu/clavas/rest/v1/")
+skosmos_vocabularies(client, "en")
+skosmos_search(client, "language", lang = "en", maxhits = 10)
+```
+
+## Sciences
+
+### ZPID (Leibniz Institute for Psychology)
+
+```{r zpid, eval = FALSE}
+client <- skosmos_client("https://vocabs.leibniz-psychology.org/rest/v1/")
+skosmos_vocabularies(client, "en")
+skosmos_search(client, "psychology", lang = "en", maxhits = 10)
+```
+
+### NFFA-Europe MetaRepo (PRIMA)
+
+```{r nffa, eval = FALSE}
+client <- skosmos_client("https://metarepo.nffa.eu/skosmos/rest/v1/")
+skosmos_vocabulary_search(client, "prima", "instrument", lang = "en")
+
+instrument <- skosmos_concept(
+  client, "prima",
+  "https://purls.helmholtz-metadaten.de/skosmos/prima/instrument"
+)
+skosmos_narrower(instrument, "en")
+```
+
+## Testing every vocabulary on a service
+
+To check which vocabularies on a service respond as expected:
+
+```{r loop, eval = FALSE}
+client <- skosmos_client(
+  "https://vocabs.ilc4clarin.ilc.cnr.it/skosmos/rest/v1/"
+)
+vocabs <- skosmos_vocabularies(client, "en")
+
+results <- lapply(vocabs$id, function(vocid) {
+  tryCatch({
+    skosmos_vocabulary(client, vocid, "en")
+    tibble::tibble(vocid = vocid, status = "PASS", error = NA_character_)
+  }, error = function(e) {
+    tibble::tibble(vocid = vocid, status = "FAIL", error = conditionMessage(e))
+  })
+})
+do.call(rbind, results)
+```
+
+## Services that need care
+
+- **BARTOC Skosmos** hosts many vocabularies, but their REST roots vary by
+  vocabulary. Confirm the REST v1 address of the vocabulary you need before
+  creating a client.
+- **Not every vocabulary API is Skosmos.** For example,
+  `https://data.unesco.org/api/explore/v2.1/` is an Opendatasoft API, not the
+  UNESCO Thesaurus, and does not work with SkosmosR. A Skosmos REST root
+  usually ends in `/rest/v1/` and answers `vocabularies`.

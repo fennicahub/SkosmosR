@@ -1,6 +1,20 @@
 url: https://ake123.github.io/SkosmosR/
 
 template:
-  # Use Bootstrap 5 for the site styling
   bootstrap: 5
 output_dir: docs
+llm-docs: false
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [github]
+
+articles:
+- title: Learn SkosmosR
+  navbar: ~
+  contents:
+  - getting-started
+  - articles/fennica-workflow
+  - compatible-services
+  - function-reference

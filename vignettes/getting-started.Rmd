@@ -7,401 +7,128 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-`SkosmosR` is a provider-independent R client for the Skosmos REST API v1.
-High-level JSON-returning functions return **tibbles**. Nested Skosmos objects
-are retained as list-columns where flattening would lose information. RDF
-functions return RDF text/raw data or an `rdflib` graph, and
-`skosmos_request()` remains a low-level escape hatch that returns the original
-JSON structure.
+[Skosmos](https://skosmos.org/) is open-source software for publishing
+controlled vocabularies and thesauri: lists of concepts with labels in several
+languages and explicit links between broader, narrower and related concepts.
+Libraries, archives and research infrastructures use it to run vocabulary
+services such as [Finto](https://finto.fi/) in Finland,
+[UNESCO Thesaurus](https://vocabularies.unesco.org/) and
+[FAO AGROVOC](https://agrovoc.fao.org/browse/).
 
-```{r setup, eval=FALSE}
+SkosmosR lets you query any of these services from R. This guide walks through
+the basics with Finto, then shows that the same code works on another service.
+For a complete research example, see
+[Finding more of Fennica with a controlled vocabulary](https://ake123.github.io/SkosmosR/articles/fennica-workflow.html).
+
+The examples call live web services, so they are shown here without output.
+
+```{r setup, eval = FALSE}
 library(SkosmosR)
 ```
 
-## 1. Finto: basic workflow
+## 1. Connect to a service
 
-```{r finto, eval=FALSE}
+Every Skosmos service publishes a REST API. Create a client with its base URL;
+all other functions take this client as their first argument.
+
+```{r client, eval = FALSE}
 finto <- skosmos_client("https://api.finto.fi/rest/v1/")
-
 skosmos_ping(finto)
+```
 
+## 2. Find a vocabulary
+
+A service usually hosts several vocabularies. The `id` column gives the
+identifier used by the other functions.
+
+```{r vocabularies, eval = FALSE}
 vocabs <- skosmos_vocabularies(finto, lang = "en")
-class(vocabs)
 vocabs
 
 skosmos_vocabulary(finto, "yso", lang = "en")
+```
 
-hits <- skosmos_search(
-  finto,
-  query = "forest",
-  vocabs = "yso",
-  lang = "en",
-  maxhits = 10
-)
+`yso` is the General Finnish Ontology, a general-purpose vocabulary used to
+describe subjects in Finnish libraries, archives and museums.
+
+## 3. Find a concept
+
+Search by label, or look up the concept whose label matches exactly:
+
+```{r search, eval = FALSE}
+skosmos_search(finto, query = "forest*", vocabs = "yso", lang = "en",
+               maxhits = 10)
+
+hits <- skosmos_lookup(finto, "yso", label = "forests", lang = "en")
 hits
-
-skosmos_vocabulary_search(
-  finto,
-  vocid = "yso",
-  query = "forest",
-  lang = "en",
-  maxhits = 10
-)
-
-skosmos_lookup(finto, "yso", label = "cat", lang = "en")
-skosmos_types(finto, lang = "en")
-skosmos_top_concepts(finto, "yso", lang = "en")
-skosmos_groups(finto, "yso", lang = "en")
-skosmos_vocabulary_statistics(finto, "yso", lang = "en")
-skosmos_label_statistics(finto, "yso", lang = "en")
-skosmos_index_letters(finto, "yso", lang = "en")
-skosmos_index(finto, "yso", letter = "A", lang = "en")
 ```
 
-### Concept relationships
+Each concept has a URI: a stable identifier that is the same in every
+language. Store it in a concept handle:
 
-```{r finto-concept, eval=FALSE}
-cosmology <- skosmos_concept(
-  finto,
-  vocid = "yso",
-  uri = "http://www.yso.fi/onto/yso/p7160"
-)
-
-skosmos_label(cosmology, "en")
-skosmos_broader(cosmology, "en")
-skosmos_broader_transitive(cosmology, "en")
-skosmos_narrower(cosmology, "en")
-skosmos_narrower_transitive(cosmology, "en")
-skosmos_related(cosmology, "en")
-skosmos_children(cosmology, "en")
-skosmos_hierarchy(cosmology, "en")
-skosmos_mappings(cosmology, "en")
+```{r concept, eval = FALSE}
+forests <- skosmos_concept(finto, "yso", hits$uri[1])
+forests
 ```
 
-### RDF access
+## 4. Explore labels and relationships
 
-```{r finto-rdf, eval=FALSE}
-skosmos_data(
-  finto,
-  uri = "http://www.yso.fi/onto/yso/p7160",
-  vocid = "yso",
-  format = "text/turtle"
-)
+```{r relations, eval = FALSE}
+skosmos_label(forests, "fi")
+skosmos_label(forests, "sv")
 
-skosmos_vocabulary_data(
-  finto,
-  vocid = "yso",
-  format = "text/turtle"
-)
-
-skosmos_concept_data(
-  cosmology,
-  format = "application/ld+json"
-)
+skosmos_broader(forests, "en")   # more general concepts
+skosmos_narrower(forests, "en")  # more specific concepts
+skosmos_related(forests, "en")   # associated concepts
+skosmos_mappings(forests, "en")  # matching concepts in other vocabularies
 ```
 
-## 2. Public Skosmos instances used as compatibility examples
+Narrower concepts are useful for widening a search; broader concepts are
+useful for grouping detailed subjects into larger themes.
+`skosmos_narrower_transitive()` and `skosmos_broader_transitive()` follow the
+hierarchy all the way down or up.
 
-`skosmos_instances()` contains a convenience registry. It is intentionally not
-presented as an exhaustive worldwide census because Skosmos is self-hosted and
-public installations can move or disappear.
+## 5. Use another service
 
-```{r registry, eval=FALSE}
-skosmos_instances()
-skosmos_test_registry()
+Only the base URL changes. The UNESCO Thesaurus, for example:
+
+```{r unesco, eval = FALSE}
+unesco <- skosmos_client("https://vocabularies.unesco.org/rest/v1/")
+skosmos_vocabularies(unesco, "en")
+skosmos_search(unesco, "education", lang = "en", maxhits = 10)
 ```
 
-The same code pattern works for each installation:
+`skosmos_instances()` lists public services that have been tested with
+SkosmosR. The [Compatible services](compatible-services.html) article has a
+worked example for each.
 
-```{r generic-pattern, eval=FALSE}
-client <- skosmos_client("https://example.org/rest/v1/")
-skosmos_vocabularies(client, lang = "en")
-skosmos_search(client, query = "data", lang = "en", maxhits = 5)
-```
+## 6. Work with the results
 
-### Finto — National Library of Finland
+Functions that return JSON data give you **tibbles**. Nested structures, such
+as hierarchy and mapping details, stay as list-columns rather than being
+dropped.
 
-```{r example-finto, eval=FALSE}
-client <- skosmos_client("https://api.finto.fi/rest/v1/")
-skosmos_vocabularies(client, "en")
-skosmos_vocabulary_search(client, "yso", "forest", lang = "en")
-```
-
-### UNESCO Vocabulary Services
-
-```{r example-unesco, eval=FALSE}
-client <- skosmos_client("https://vocabularies.unesco.org/rest/v1/")
-v <- skosmos_vocabularies(client, "en")
-v
-
-# Use an ID returned by the server; on the UNESCO service the thesaurus is
-# commonly exposed under the UNESCO vocabulary identifier.
-skosmos_search(client, "education", lang = "en", maxhits = 10)
-```
-
-### FAO AGROVOC
-
-```{r example-agrovoc, eval=FALSE}
-client <- skosmos_client("https://agrovoc.fao.org/browse/rest/v1/")
-skosmos_vocabularies(client, "en")
-skosmos_search(client, "forest", lang = "en", maxhits = 10)
-
-agrovoc_concept <- skosmos_concept(
-  client,
-  vocid = "agrovoc",
-  uri = "http://aims.fao.org/aos/agrovoc/c_3077"
-)
-skosmos_label(agrovoc_concept, "en")
-skosmos_broader(agrovoc_concept, "en")
-```
-
-### NFFA-Europe MetaRepo / PRIMA
-
-```{r example-nffa, eval=FALSE}
-client <- skosmos_client("https://metarepo.nffa.eu/skosmos/rest/v1/")
-skosmos_vocabularies(client, "en")
-skosmos_vocabulary(client, "prima", "en")
-skosmos_vocabulary_search(client, "prima", "instrument", lang = "en")
-
-instrument <- skosmos_concept(
-  client,
-  "prima",
-  "https://purls.helmholtz-metadaten.de/skosmos/prima/instrument"
-)
-skosmos_broader(instrument, "en")
-skosmos_narrower(instrument, "en")
-```
-
-### MET Norway Vocabulary Service
-
-The Skosmos user interface is rooted at `https://vocab.met.no/`, while the
-REST documentation is linked separately by the service. Do not infer the REST
-path from its SPARQL path.
-
-```{r example-metno, eval=FALSE}
-client <- skosmos_client("https://vocab.met.no/rest/v1/")
-skosmos_ping(client)
-v <- skosmos_vocabularies(client, "en")
-v
-
-# Example vocabulary visible in the service:
-skosmos_vocabulary(client, "CFSTDN", lang = "en")
-skosmos_vocabulary_search(
-  client,
-  "CFSTDN",
-  query = "air_temperature",
-  lang = "en",
-  maxhits = 10
-)
-```
-
-### ILC4CLARIN / CNR
-
-This is a particularly useful compatibility target because it exposes many
-vocabularies. The following endpoint has been successfully exercised with
-`skosmos_ping()` and `skosmos_vocabularies()`.
-
-```{r example-ilc4clarin, eval=FALSE}
-client <- skosmos_client(
-  "https://vocabs.ilc4clarin.ilc.cnr.it/skosmos/rest/v1/"
-)
-
-vocabs <- skosmos_vocabularies(client, "en")
-vocabs
-
-# Select one vocabulary ID, not the whole vector.
-vocid <- vocabs$id[1]
-skosmos_vocabulary(client, vocid, "en")
-
-skosmos_vocabulary(client, "agroterm", "en")
-skosmos_vocabulary(client, "echoes_glossary", "en")
-skosmos_vocabulary(client, "multilingual_architecture", "en")
-```
-
-To test every vocabulary returned by an installation:
-
-```{r loop-vocabularies, eval=FALSE}
-results <- lapply(vocabs$id, function(vocid) {
-  tryCatch(
-    {
-      skosmos_vocabulary(client, vocid, "en")
-      tibble::tibble(vocid = vocid, status = "PASS", error = NA_character_)
-    },
-    error = function(e) {
-      tibble::tibble(
-        vocid = vocid,
-        status = "FAIL",
-        error = conditionMessage(e)
-      )
-    }
-  )
-})
-
-do.call(rbind, results)
-```
-
-### CLARIN CLAVAS
-
-```{r example-clarin, eval=FALSE}
-client <- skosmos_client(
-  "https://vocabularies.clarin.eu/clavas/rest/v1/"
-)
-skosmos_vocabularies(client, "en")
-skosmos_search(client, "language", lang = "en", maxhits = 10)
-```
-
-### Loterre / INIST-CNRS
-
-```{r example-loterre, eval=FALSE}
-client <- skosmos_client("https://skosmos.loterre.fr/rest/v1/")
-skosmos_vocabularies(client, "en")
-skosmos_search(client, "science", lang = "en", maxhits = 10)
-```
-
-### ACTRIS / NILU
-
-```{r example-actris, eval=FALSE}
-client <- skosmos_client(
-  "https://vocabulary.actris.nilu.no/skosmos/rest/v1/"
-)
-skosmos_vocabularies(client, "en")
-skosmos_search(client, "atmosphere", lang = "en", maxhits = 10)
-```
-
-### ZPID / Leibniz Institute for Psychology
-
-```{r example-zpid, eval=FALSE}
-client <- skosmos_client(
-  "https://vocabs.leibniz-psychology.org/rest/v1/"
-)
-skosmos_vocabularies(client, "en")
-skosmos_search(client, "psychology", lang = "en", maxhits = 10)
-```
-
-### University of Oslo Library
-
-```{r example-uio, eval=FALSE}
-client <- skosmos_client(
-  "https://data.ub.uio.no/skosmos/rest/v1/"
-)
-skosmos_vocabularies(client, "en")
-skosmos_search(client, "history", lang = "en", maxhits = 10)
-```
-
-### University of Bologna /DH.arc
-
-```{r example-dharc, eval=FALSE}
-client <- skosmos_client(
-  "https://lab.dharc.unibo.it/skosmos/rest/v1/"
-)
-skosmos_vocabularies(client, "en")
-skosmos_search(client, "art", lang = "en", maxhits = 10)
-```
-
-### BARTOC Skosmos
-
-BARTOC operates a Skosmos-based terminology service and exposes many
-individual vocabularies. Because BARTOC vocabulary-facing URLs and deployment
-paths may differ from a single canonical REST root, discover or confirm the
-REST v1 endpoint for the selected BARTOC vocabulary before constructing the
-client. Once confirmed, the usage is identical:
-
-```{r example-bartoc, eval=FALSE}
-bartoc <- skosmos_client("https://CONFIRMED-BARTOC-SKOSMOS/rest/v1/")
-skosmos_vocabularies(bartoc, "en")
-skosmos_search(bartoc, "education", lang = "en")
-```
-
-Examples discussed during package testing include BARTOC-hosted entries for
-UNBIS, TheSoz, RBMS, ADMS and other controlled vocabularies. They are useful
-additional vocabulary-level targets, but they should not be hard-coded as
-independent API servers unless their REST root has been confirmed.
-
-## 3. Complete Skosmos REST v1 coverage in SkosmosR
-
-The high-level package interface covers the standard global, vocabulary and
-concept operations discussed in the Skosmos REST v1 API.
-
-### Global operations
-
-```{r api-global, eval=FALSE}
-skosmos_vocabularies(client)
-skosmos_search(client, query = "term")
-skosmos_label_uri(client, uri = "https://example.org/concept/1")
-skosmos_types(client)
-skosmos_data(client, uri = "https://example.org/concept/1")
-```
-
-### Vocabulary operations
-
-```{r api-vocabulary, eval=FALSE}
-skosmos_vocabulary(client, "vocid")
-skosmos_types(client, vocid = "vocid")
-skosmos_top_concepts(client, "vocid")
-skosmos_vocabulary_data(client, "vocid")
-skosmos_vocabulary_search(client, "vocid", "term")
-skosmos_lookup(client, "vocid", "label")
-skosmos_vocabulary_statistics(client, "vocid")
-skosmos_label_statistics(client, "vocid")
-skosmos_index_letters(client, "vocid")
-skosmos_index(client, "vocid", "A")
-skosmos_groups(client, "vocid")
-skosmos_new_concepts(client, "vocid")
-skosmos_modified_concepts(client, "vocid")
-```
-
-### Concept operations
-
-```{r api-concept, eval=FALSE}
-concept <- skosmos_concept(client, "vocid", "https://example.org/concept/1")
-
-skosmos_concept_data(concept)
-skosmos_label(concept)
-skosmos_broader(concept)
-skosmos_broader_transitive(concept)
-skosmos_narrower(concept)
-skosmos_narrower_transitive(concept)
-skosmos_related(concept)
-skosmos_children(concept)
-skosmos_group_members(concept)
-skosmos_hierarchy(concept)
-skosmos_mappings(concept)
-```
-
-If a Skosmos installation has a deployment-specific extension not represented
-by a high-level helper, use `skosmos_request()` without losing access to that
-server functionality:
-
-```{r low-level, eval=FALSE}
-skosmos_request(
-  client,
-  path = "vocid/customRoute",
-  query = list(lang = "en")
-)
-```
-
-## 4. Tibbles and nested responses
-
-High-level JSON methods return tibbles:
-
-```{r tibbles, eval=FALSE}
+```{r tibbles, eval = FALSE}
 x <- skosmos_vocabularies(finto, "en")
 class(x)
-# c("tbl_df", "tbl", "data.frame")
+#> [1] "tbl_df"     "tbl"        "data.frame"
 ```
 
-Simple arrays become one-column tibbles. Arrays of concepts become ordinary
-multi-column tibbles. Nested JSON structures are retained as list-columns so
-that hierarchy and mapping information is not discarded.
+RDF functions return the vocabulary data itself, for use with RDF tools:
 
-`skosmos_request()` intentionally returns the original parsed JSON object for
-advanced users who need the exact server payload.
+```{r rdf, eval = FALSE}
+skosmos_concept_data(forests, format = "text/turtle")         # Turtle text
+skosmos_rdf(finto, uri = forests$uri, vocid = "yso")           # rdflib graph
+```
 
-## 5. APIs discussed that are not Skosmos REST APIs
+If a service offers a route that SkosmosR has no function for,
+`skosmos_request()` calls it directly and returns the server's JSON unchanged.
+For example, this returns the data behind `skosmos_vocabulary_statistics()` as
+raw JSON:
 
-Not every vocabulary/data API is a Skosmos API. In particular,
-`https://data.unesco.org/api/explore/v2.1/` is an Opendatasoft Explore API and
-should not be used as a SkosmosR compatibility target. The OpenAIRE/Zenodo API
-mapping publication discussed alongside this project is useful background on
-terminology-service interoperability, but OpenAIRE itself is not a Skosmos
-REST endpoint.
+```{r low-level, eval = FALSE}
+skosmos_request(finto, path = "yso/vocabularyStatistics",
+                query = list(lang = "en"))
+```
+
+The [function guide](function-reference.html) covers every function.
