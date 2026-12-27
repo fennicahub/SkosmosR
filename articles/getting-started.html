@@ -32,13 +32,17 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/function-reference.html">Function-by-function guide</a></li>
-    <li><a class="dropdown-item" href="../articles/getting-started.html">Getting started with SkosmosR</a></li>
+<li><a class="dropdown-item" href="../articles/getting-started.html">Getting started with SkosmosR</a></li>
+    <li><a class="dropdown-item" href="../articles/fennica-workflow.html">Finding more of Fennica with a controlled vocabulary</a></li>
+    <li><a class="dropdown-item" href="../articles/compatible-services.html">Compatible Skosmos services</a></li>
+    <li><a class="dropdown-item" href="../articles/function-reference.html">Function-by-function guide</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
-<ul class="navbar-nav"></ul>
+<ul class="navbar-nav">
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/ake123/SkosmosR/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+      </ul>
 </div>
 
 
@@ -60,396 +64,113 @@
 
     
     
-<p><code>SkosmosR</code> is a provider-independent R client for the
-Skosmos REST API v1. High-level JSON-returning functions return
-<strong>tibbles</strong>. Nested Skosmos objects are retained as
-list-columns where flattening would lose information. RDF functions
-return RDF text/raw data or an <code>rdflib</code> graph, and
-<code><a href="../reference/skosmos_request.html">skosmos_request()</a></code> remains a low-level escape hatch that
-returns the original JSON structure.</p>
+<p><a href="https://skosmos.org/" class="external-link">Skosmos</a> is open-source software
+for publishing controlled vocabularies and thesauri: lists of concepts
+with labels in several languages and explicit links between broader,
+narrower and related concepts. Libraries, archives and research
+infrastructures use it to run vocabulary services such as <a href="https://finto.fi/" class="external-link">Finto</a> in Finland, <a href="https://vocabularies.unesco.org/" class="external-link">UNESCO Thesaurus</a> and <a href="https://agrovoc.fao.org/browse/" class="external-link">FAO AGROVOC</a>.</p>
+<p>SkosmosR lets you query any of these services from R. This guide
+walks through the basics with Finto, then shows that the same code works
+on another service. For a complete research example, see <a href="https://ake123.github.io/SkosmosR/articles/fennica-workflow.html">Finding
+more of Fennica with a controlled vocabulary</a>.</p>
+<p>The examples call live web services, so they are shown here without
+output.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/ake123/SkosmosR" class="external-link">SkosmosR</a></span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ake123.github.io/SkosmosR/">SkosmosR</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
-<h2 id="finto-basic-workflow">1. Finto: basic workflow<a class="anchor" aria-label="anchor" href="#finto-basic-workflow"></a>
+<h2 id="connect-to-a-service">1. Connect to a service<a class="anchor" aria-label="anchor" href="#connect-to-a-service"></a>
 </h2>
+<p>Every Skosmos service publishes a REST API. Create a client with its
+base URL; all other functions take this client as their first
+argument.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">finto</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_client.html">skosmos_client</a></span><span class="op">(</span><span class="st">"https://api.finto.fi/rest/v1/"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/skosmos_ping.html">skosmos_ping</a></span><span class="op">(</span><span class="va">finto</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">vocabs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">finto</span>, lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">vocabs</span><span class="op">)</span></span>
-<span><span class="va">vocabs</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabulary.html">skosmos_vocabulary</a></span><span class="op">(</span><span class="va">finto</span>, <span class="st">"yso"</span>, lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">hits</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_search.html">skosmos_search</a></span><span class="op">(</span></span>
-<span>  <span class="va">finto</span>,</span>
-<span>  query <span class="op">=</span> <span class="st">"forest"</span>,</span>
-<span>  vocabs <span class="op">=</span> <span class="st">"yso"</span>,</span>
-<span>  lang <span class="op">=</span> <span class="st">"en"</span>,</span>
-<span>  maxhits <span class="op">=</span> <span class="fl">10</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">hits</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabulary_search.html">skosmos_vocabulary_search</a></span><span class="op">(</span></span>
-<span>  <span class="va">finto</span>,</span>
-<span>  vocid <span class="op">=</span> <span class="st">"yso"</span>,</span>
-<span>  query <span class="op">=</span> <span class="st">"forest"</span>,</span>
-<span>  lang <span class="op">=</span> <span class="st">"en"</span>,</span>
-<span>  maxhits <span class="op">=</span> <span class="fl">10</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/skosmos_lookup.html">skosmos_lookup</a></span><span class="op">(</span><span class="va">finto</span>, <span class="st">"yso"</span>, label <span class="op">=</span> <span class="st">"cat"</span>, lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_types.html">skosmos_types</a></span><span class="op">(</span><span class="va">finto</span>, lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_top_concepts.html">skosmos_top_concepts</a></span><span class="op">(</span><span class="va">finto</span>, <span class="st">"yso"</span>, lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_groups.html">skosmos_groups</a></span><span class="op">(</span><span class="va">finto</span>, <span class="st">"yso"</span>, lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabulary_statistics.html">skosmos_vocabulary_statistics</a></span><span class="op">(</span><span class="va">finto</span>, <span class="st">"yso"</span>, lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_label_statistics.html">skosmos_label_statistics</a></span><span class="op">(</span><span class="va">finto</span>, <span class="st">"yso"</span>, lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_index_letters.html">skosmos_index_letters</a></span><span class="op">(</span><span class="va">finto</span>, <span class="st">"yso"</span>, lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_index.html">skosmos_index</a></span><span class="op">(</span><span class="va">finto</span>, <span class="st">"yso"</span>, letter <span class="op">=</span> <span class="st">"A"</span>, lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span></code></pre></div>
-<div class="section level3">
-<h3 id="concept-relationships">Concept relationships<a class="anchor" aria-label="anchor" href="#concept-relationships"></a>
-</h3>
+<span><span class="fu"><a href="../reference/skosmos_ping.html">skosmos_ping</a></span><span class="op">(</span><span class="va">finto</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="find-a-vocabulary">2. Find a vocabulary<a class="anchor" aria-label="anchor" href="#find-a-vocabulary"></a>
+</h2>
+<p>A service usually hosts several vocabularies. The <code>id</code>
+column gives the identifier used by the other functions.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cosmology</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_concept.html">skosmos_concept</a></span><span class="op">(</span></span>
-<span>  <span class="va">finto</span>,</span>
-<span>  vocid <span class="op">=</span> <span class="st">"yso"</span>,</span>
-<span>  uri <span class="op">=</span> <span class="st">"http://www.yso.fi/onto/yso/p7160"</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/skosmos_label.html">skosmos_label</a></span><span class="op">(</span><span class="va">cosmology</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_broader.html">skosmos_broader</a></span><span class="op">(</span><span class="va">cosmology</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_broader_transitive.html">skosmos_broader_transitive</a></span><span class="op">(</span><span class="va">cosmology</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_narrower.html">skosmos_narrower</a></span><span class="op">(</span><span class="va">cosmology</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_narrower_transitive.html">skosmos_narrower_transitive</a></span><span class="op">(</span><span class="va">cosmology</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_related.html">skosmos_related</a></span><span class="op">(</span><span class="va">cosmology</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_children.html">skosmos_children</a></span><span class="op">(</span><span class="va">cosmology</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_hierarchy.html">skosmos_hierarchy</a></span><span class="op">(</span><span class="va">cosmology</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_mappings.html">skosmos_mappings</a></span><span class="op">(</span><span class="va">cosmology</span>, <span class="st">"en"</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="rdf-access">RDF access<a class="anchor" aria-label="anchor" href="#rdf-access"></a>
-</h3>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/skosmos_data.html">skosmos_data</a></span><span class="op">(</span></span>
-<span>  <span class="va">finto</span>,</span>
-<span>  uri <span class="op">=</span> <span class="st">"http://www.yso.fi/onto/yso/p7160"</span>,</span>
-<span>  vocid <span class="op">=</span> <span class="st">"yso"</span>,</span>
-<span>  format <span class="op">=</span> <span class="st">"text/turtle"</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabulary_data.html">skosmos_vocabulary_data</a></span><span class="op">(</span></span>
-<span>  <span class="va">finto</span>,</span>
-<span>  vocid <span class="op">=</span> <span class="st">"yso"</span>,</span>
-<span>  format <span class="op">=</span> <span class="st">"text/turtle"</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/skosmos_concept_data.html">skosmos_concept_data</a></span><span class="op">(</span></span>
-<span>  <span class="va">cosmology</span>,</span>
-<span>  format <span class="op">=</span> <span class="st">"application/ld+json"</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-</div>
-</div>
-<div class="section level2">
-<h2 id="public-skosmos-instances-used-as-compatibility-examples">2. Public Skosmos instances used as compatibility examples<a class="anchor" aria-label="anchor" href="#public-skosmos-instances-used-as-compatibility-examples"></a>
-</h2>
-<p><code><a href="../reference/skosmos_instances.html">skosmos_instances()</a></code> contains a convenience registry. It
-is intentionally not presented as an exhaustive worldwide census because
-Skosmos is self-hosted and public installations can move or
-disappear.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/skosmos_instances.html">skosmos_instances</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_test_registry.html">skosmos_test_registry</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>The same code pattern works for each installation:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">client</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_client.html">skosmos_client</a></span><span class="op">(</span><span class="st">"https://example.org/rest/v1/"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">client</span>, lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_search.html">skosmos_search</a></span><span class="op">(</span><span class="va">client</span>, query <span class="op">=</span> <span class="st">"data"</span>, lang <span class="op">=</span> <span class="st">"en"</span>, maxhits <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></code></pre></div>
-<div class="section level3">
-<h3 id="finto-national-library-of-finland">Finto — National Library of Finland<a class="anchor" aria-label="anchor" href="#finto-national-library-of-finland"></a>
-</h3>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">client</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_client.html">skosmos_client</a></span><span class="op">(</span><span class="st">"https://api.finto.fi/rest/v1/"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabulary_search.html">skosmos_vocabulary_search</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"yso"</span>, <span class="st">"forest"</span>, lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="unesco-vocabulary-services">UNESCO Vocabulary Services<a class="anchor" aria-label="anchor" href="#unesco-vocabulary-services"></a>
-</h3>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">client</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_client.html">skosmos_client</a></span><span class="op">(</span><span class="st">"https://vocabularies.unesco.org/rest/v1/"</span><span class="op">)</span></span>
-<span><span class="va">v</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="va">v</span></span>
-<span></span>
-<span><span class="co"># Use an ID returned by the server; on the UNESCO service the thesaurus is</span></span>
-<span><span class="co"># commonly exposed under the UNESCO vocabulary identifier.</span></span>
-<span><span class="fu"><a href="../reference/skosmos_search.html">skosmos_search</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"education"</span>, lang <span class="op">=</span> <span class="st">"en"</span>, maxhits <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="fao-agrovoc">FAO AGROVOC<a class="anchor" aria-label="anchor" href="#fao-agrovoc"></a>
-</h3>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">client</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_client.html">skosmos_client</a></span><span class="op">(</span><span class="st">"https://agrovoc.fao.org/browse/rest/v1/"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_search.html">skosmos_search</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"forest"</span>, lang <span class="op">=</span> <span class="st">"en"</span>, maxhits <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">agrovoc_concept</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_concept.html">skosmos_concept</a></span><span class="op">(</span></span>
-<span>  <span class="va">client</span>,</span>
-<span>  vocid <span class="op">=</span> <span class="st">"agrovoc"</span>,</span>
-<span>  uri <span class="op">=</span> <span class="st">"http://aims.fao.org/aos/agrovoc/c_3077"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_label.html">skosmos_label</a></span><span class="op">(</span><span class="va">agrovoc_concept</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_broader.html">skosmos_broader</a></span><span class="op">(</span><span class="va">agrovoc_concept</span>, <span class="st">"en"</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="nffa-europe-metarepo-prima">NFFA-Europe MetaRepo / PRIMA<a class="anchor" aria-label="anchor" href="#nffa-europe-metarepo-prima"></a>
-</h3>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">client</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_client.html">skosmos_client</a></span><span class="op">(</span><span class="st">"https://metarepo.nffa.eu/skosmos/rest/v1/"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabulary.html">skosmos_vocabulary</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"prima"</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabulary_search.html">skosmos_vocabulary_search</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"prima"</span>, <span class="st">"instrument"</span>, lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">instrument</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_concept.html">skosmos_concept</a></span><span class="op">(</span></span>
-<span>  <span class="va">client</span>,</span>
-<span>  <span class="st">"prima"</span>,</span>
-<span>  <span class="st">"https://purls.helmholtz-metadaten.de/skosmos/prima/instrument"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_broader.html">skosmos_broader</a></span><span class="op">(</span><span class="va">instrument</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_narrower.html">skosmos_narrower</a></span><span class="op">(</span><span class="va">instrument</span>, <span class="st">"en"</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="met-norway-vocabulary-service">MET Norway Vocabulary Service<a class="anchor" aria-label="anchor" href="#met-norway-vocabulary-service"></a>
-</h3>
-<p>The Skosmos user interface is rooted at
-<code>https://vocab.met.no/</code>, while the REST documentation is
-linked separately by the service. Do not infer the REST path from its
-SPARQL path.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">client</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_client.html">skosmos_client</a></span><span class="op">(</span><span class="st">"https://vocab.met.no/rest/v1/"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_ping.html">skosmos_ping</a></span><span class="op">(</span><span class="va">client</span><span class="op">)</span></span>
-<span><span class="va">v</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="va">v</span></span>
-<span></span>
-<span><span class="co"># Example vocabulary visible in the service:</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabulary.html">skosmos_vocabulary</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"CFSTDN"</span>, lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabulary_search.html">skosmos_vocabulary_search</a></span><span class="op">(</span></span>
-<span>  <span class="va">client</span>,</span>
-<span>  <span class="st">"CFSTDN"</span>,</span>
-<span>  query <span class="op">=</span> <span class="st">"air_temperature"</span>,</span>
-<span>  lang <span class="op">=</span> <span class="st">"en"</span>,</span>
-<span>  maxhits <span class="op">=</span> <span class="fl">10</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="ilc4clarin-cnr">ILC4CLARIN / CNR<a class="anchor" aria-label="anchor" href="#ilc4clarin-cnr"></a>
-</h3>
-<p>This is a particularly useful compatibility target because it exposes
-many vocabularies. The following endpoint has been successfully
-exercised with <code><a href="../reference/skosmos_ping.html">skosmos_ping()</a></code> and
-<code><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies()</a></code>.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">client</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_client.html">skosmos_client</a></span><span class="op">(</span></span>
-<span>  <span class="st">"https://vocabs.ilc4clarin.ilc.cnr.it/skosmos/rest/v1/"</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">vocabs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"en"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">vocabs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">finto</span>, lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span>
 <span><span class="va">vocabs</span></span>
 <span></span>
-<span><span class="co"># Select one vocabulary ID, not the whole vector.</span></span>
-<span><span class="va">vocid</span> <span class="op">&lt;-</span> <span class="va">vocabs</span><span class="op">$</span><span class="va">id</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabulary.html">skosmos_vocabulary</a></span><span class="op">(</span><span class="va">client</span>, <span class="va">vocid</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabulary.html">skosmos_vocabulary</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"agroterm"</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabulary.html">skosmos_vocabulary</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"echoes_glossary"</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabulary.html">skosmos_vocabulary</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"multilingual_architecture"</span>, <span class="st">"en"</span><span class="op">)</span></span></code></pre></div>
-<p>To test every vocabulary returned by an installation:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">results</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">vocabs</span><span class="op">$</span><span class="va">id</span>, <span class="kw">function</span><span class="op">(</span><span class="va">vocid</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span></span>
-<span>    <span class="op">{</span></span>
-<span>      <span class="fu"><a href="../reference/skosmos_vocabulary.html">skosmos_vocabulary</a></span><span class="op">(</span><span class="va">client</span>, <span class="va">vocid</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span>      <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>vocid <span class="op">=</span> <span class="va">vocid</span>, status <span class="op">=</span> <span class="st">"PASS"</span>, error <span class="op">=</span> <span class="cn">NA_character_</span><span class="op">)</span></span>
-<span>    <span class="op">}</span>,</span>
-<span>    error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="op">{</span></span>
-<span>      <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span></span>
-<span>        vocid <span class="op">=</span> <span class="va">vocid</span>,</span>
-<span>        status <span class="op">=</span> <span class="st">"FAIL"</span>,</span>
-<span>        error <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">conditionMessage</a></span><span class="op">(</span><span class="va">e</span><span class="op">)</span></span>
-<span>      <span class="op">)</span></span>
-<span>    <span class="op">}</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="va">results</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="clarin-clavas">CLARIN CLAVAS<a class="anchor" aria-label="anchor" href="#clarin-clavas"></a>
-</h3>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">client</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_client.html">skosmos_client</a></span><span class="op">(</span></span>
-<span>  <span class="st">"https://vocabularies.clarin.eu/clavas/rest/v1/"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_search.html">skosmos_search</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"language"</span>, lang <span class="op">=</span> <span class="st">"en"</span>, maxhits <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="loterre-inist-cnrs">Loterre / INIST-CNRS<a class="anchor" aria-label="anchor" href="#loterre-inist-cnrs"></a>
-</h3>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">client</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_client.html">skosmos_client</a></span><span class="op">(</span><span class="st">"https://skosmos.loterre.fr/rest/v1/"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_search.html">skosmos_search</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"science"</span>, lang <span class="op">=</span> <span class="st">"en"</span>, maxhits <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="actris-nilu">ACTRIS / NILU<a class="anchor" aria-label="anchor" href="#actris-nilu"></a>
-</h3>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">client</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_client.html">skosmos_client</a></span><span class="op">(</span></span>
-<span>  <span class="st">"https://vocabulary.actris.nilu.no/skosmos/rest/v1/"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_search.html">skosmos_search</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"atmosphere"</span>, lang <span class="op">=</span> <span class="st">"en"</span>, maxhits <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="zpid-leibniz-institute-for-psychology">ZPID / Leibniz Institute for Psychology<a class="anchor" aria-label="anchor" href="#zpid-leibniz-institute-for-psychology"></a>
-</h3>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">client</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_client.html">skosmos_client</a></span><span class="op">(</span></span>
-<span>  <span class="st">"https://vocabs.leibniz-psychology.org/rest/v1/"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_search.html">skosmos_search</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"psychology"</span>, lang <span class="op">=</span> <span class="st">"en"</span>, maxhits <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="university-of-oslo-library">University of Oslo Library<a class="anchor" aria-label="anchor" href="#university-of-oslo-library"></a>
-</h3>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">client</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_client.html">skosmos_client</a></span><span class="op">(</span></span>
-<span>  <span class="st">"https://data.ub.uio.no/skosmos/rest/v1/"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_search.html">skosmos_search</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"history"</span>, lang <span class="op">=</span> <span class="st">"en"</span>, maxhits <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="university-of-bologna-dh-arc">University of Bologna /DH.arc<a class="anchor" aria-label="anchor" href="#university-of-bologna-dh-arc"></a>
-</h3>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">client</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_client.html">skosmos_client</a></span><span class="op">(</span></span>
-<span>  <span class="st">"https://lab.dharc.unibo.it/skosmos/rest/v1/"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_search.html">skosmos_search</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"art"</span>, lang <span class="op">=</span> <span class="st">"en"</span>, maxhits <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="bartoc-skosmos">BARTOC Skosmos<a class="anchor" aria-label="anchor" href="#bartoc-skosmos"></a>
-</h3>
-<p>BARTOC operates a Skosmos-based terminology service and exposes many
-individual vocabularies. Because BARTOC vocabulary-facing URLs and
-deployment paths may differ from a single canonical REST root, discover
-or confirm the REST v1 endpoint for the selected BARTOC vocabulary
-before constructing the client. Once confirmed, the usage is
-identical:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">bartoc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_client.html">skosmos_client</a></span><span class="op">(</span><span class="st">"https://CONFIRMED-BARTOC-SKOSMOS/rest/v1/"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">bartoc</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_search.html">skosmos_search</a></span><span class="op">(</span><span class="va">bartoc</span>, <span class="st">"education"</span>, lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span></code></pre></div>
-<p>Examples discussed during package testing include BARTOC-hosted
-entries for UNBIS, TheSoz, RBMS, ADMS and other controlled vocabularies.
-They are useful additional vocabulary-level targets, but they should not
-be hard-coded as independent API servers unless their REST root has been
-confirmed.</p>
-</div>
+<span><span class="fu"><a href="../reference/skosmos_vocabulary.html">skosmos_vocabulary</a></span><span class="op">(</span><span class="va">finto</span>, <span class="st">"yso"</span>, lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span></code></pre></div>
+<p><code>yso</code> is the General Finnish Ontology, a general-purpose
+vocabulary used to describe subjects in Finnish libraries, archives and
+museums.</p>
 </div>
 <div class="section level2">
-<h2 id="complete-skosmos-rest-v1-coverage-in-skosmosr">3. Complete Skosmos REST v1 coverage in SkosmosR<a class="anchor" aria-label="anchor" href="#complete-skosmos-rest-v1-coverage-in-skosmosr"></a>
+<h2 id="find-a-concept">3. Find a concept<a class="anchor" aria-label="anchor" href="#find-a-concept"></a>
 </h2>
-<p>The high-level package interface covers the standard global,
-vocabulary and concept operations discussed in the Skosmos REST v1
-API.</p>
-<div class="section level3">
-<h3 id="global-operations">Global operations<a class="anchor" aria-label="anchor" href="#global-operations"></a>
-</h3>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">client</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_search.html">skosmos_search</a></span><span class="op">(</span><span class="va">client</span>, query <span class="op">=</span> <span class="st">"term"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_label_uri.html">skosmos_label_uri</a></span><span class="op">(</span><span class="va">client</span>, uri <span class="op">=</span> <span class="st">"https://example.org/concept/1"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_types.html">skosmos_types</a></span><span class="op">(</span><span class="va">client</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_data.html">skosmos_data</a></span><span class="op">(</span><span class="va">client</span>, uri <span class="op">=</span> <span class="st">"https://example.org/concept/1"</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="vocabulary-operations">Vocabulary operations<a class="anchor" aria-label="anchor" href="#vocabulary-operations"></a>
-</h3>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/skosmos_vocabulary.html">skosmos_vocabulary</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"vocid"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_types.html">skosmos_types</a></span><span class="op">(</span><span class="va">client</span>, vocid <span class="op">=</span> <span class="st">"vocid"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_top_concepts.html">skosmos_top_concepts</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"vocid"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabulary_data.html">skosmos_vocabulary_data</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"vocid"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabulary_search.html">skosmos_vocabulary_search</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"vocid"</span>, <span class="st">"term"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_lookup.html">skosmos_lookup</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"vocid"</span>, <span class="st">"label"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_vocabulary_statistics.html">skosmos_vocabulary_statistics</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"vocid"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_label_statistics.html">skosmos_label_statistics</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"vocid"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_index_letters.html">skosmos_index_letters</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"vocid"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_index.html">skosmos_index</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"vocid"</span>, <span class="st">"A"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_groups.html">skosmos_groups</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"vocid"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_new_concepts.html">skosmos_new_concepts</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"vocid"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_modified_concepts.html">skosmos_modified_concepts</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"vocid"</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="concept-operations">Concept operations<a class="anchor" aria-label="anchor" href="#concept-operations"></a>
-</h3>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">concept</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_concept.html">skosmos_concept</a></span><span class="op">(</span><span class="va">client</span>, <span class="st">"vocid"</span>, <span class="st">"https://example.org/concept/1"</span><span class="op">)</span></span>
+<p>Search by label, or look up the concept whose label matches
+exactly:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/skosmos_search.html">skosmos_search</a></span><span class="op">(</span><span class="va">finto</span>, query <span class="op">=</span> <span class="st">"forest*"</span>, vocabs <span class="op">=</span> <span class="st">"yso"</span>, lang <span class="op">=</span> <span class="st">"en"</span>,</span>
+<span>               maxhits <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/skosmos_concept_data.html">skosmos_concept_data</a></span><span class="op">(</span><span class="va">concept</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_label.html">skosmos_label</a></span><span class="op">(</span><span class="va">concept</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_broader.html">skosmos_broader</a></span><span class="op">(</span><span class="va">concept</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_broader_transitive.html">skosmos_broader_transitive</a></span><span class="op">(</span><span class="va">concept</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_narrower.html">skosmos_narrower</a></span><span class="op">(</span><span class="va">concept</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_narrower_transitive.html">skosmos_narrower_transitive</a></span><span class="op">(</span><span class="va">concept</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_related.html">skosmos_related</a></span><span class="op">(</span><span class="va">concept</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_children.html">skosmos_children</a></span><span class="op">(</span><span class="va">concept</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_group_members.html">skosmos_group_members</a></span><span class="op">(</span><span class="va">concept</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_hierarchy.html">skosmos_hierarchy</a></span><span class="op">(</span><span class="va">concept</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/skosmos_mappings.html">skosmos_mappings</a></span><span class="op">(</span><span class="va">concept</span><span class="op">)</span></span></code></pre></div>
-<p>If a Skosmos installation has a deployment-specific extension not
-represented by a high-level helper, use <code><a href="../reference/skosmos_request.html">skosmos_request()</a></code>
-without losing access to that server functionality:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/skosmos_request.html">skosmos_request</a></span><span class="op">(</span></span>
-<span>  <span class="va">client</span>,</span>
-<span>  path <span class="op">=</span> <span class="st">"vocid/customRoute"</span>,</span>
-<span>  query <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-</div>
+<span><span class="va">hits</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_lookup.html">skosmos_lookup</a></span><span class="op">(</span><span class="va">finto</span>, <span class="st">"yso"</span>, label <span class="op">=</span> <span class="st">"forests"</span>, lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span></span>
+<span><span class="va">hits</span></span></code></pre></div>
+<p>Each concept has a URI: a stable identifier that is the same in every
+language. Store it in a concept handle:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">forests</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_concept.html">skosmos_concept</a></span><span class="op">(</span><span class="va">finto</span>, <span class="st">"yso"</span>, <span class="va">hits</span><span class="op">$</span><span class="va">uri</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">forests</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="tibbles-and-nested-responses">4. Tibbles and nested responses<a class="anchor" aria-label="anchor" href="#tibbles-and-nested-responses"></a>
+<h2 id="explore-labels-and-relationships">4. Explore labels and relationships<a class="anchor" aria-label="anchor" href="#explore-labels-and-relationships"></a>
 </h2>
-<p>High-level JSON methods return tibbles:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/skosmos_label.html">skosmos_label</a></span><span class="op">(</span><span class="va">forests</span>, <span class="st">"fi"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/skosmos_label.html">skosmos_label</a></span><span class="op">(</span><span class="va">forests</span>, <span class="st">"sv"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="../reference/skosmos_broader.html">skosmos_broader</a></span><span class="op">(</span><span class="va">forests</span>, <span class="st">"en"</span><span class="op">)</span>   <span class="co"># more general concepts</span></span>
+<span><span class="fu"><a href="../reference/skosmos_narrower.html">skosmos_narrower</a></span><span class="op">(</span><span class="va">forests</span>, <span class="st">"en"</span><span class="op">)</span>  <span class="co"># more specific concepts</span></span>
+<span><span class="fu"><a href="../reference/skosmos_related.html">skosmos_related</a></span><span class="op">(</span><span class="va">forests</span>, <span class="st">"en"</span><span class="op">)</span>   <span class="co"># associated concepts</span></span>
+<span><span class="fu"><a href="../reference/skosmos_mappings.html">skosmos_mappings</a></span><span class="op">(</span><span class="va">forests</span>, <span class="st">"en"</span><span class="op">)</span>  <span class="co"># matching concepts in other vocabularies</span></span></code></pre></div>
+<p>Narrower concepts are useful for widening a search; broader concepts
+are useful for grouping detailed subjects into larger themes.
+<code><a href="../reference/skosmos_narrower_transitive.html">skosmos_narrower_transitive()</a></code> and
+<code><a href="../reference/skosmos_broader_transitive.html">skosmos_broader_transitive()</a></code> follow the hierarchy all the
+way down or up.</p>
+</div>
+<div class="section level2">
+<h2 id="use-another-service">5. Use another service<a class="anchor" aria-label="anchor" href="#use-another-service"></a>
+</h2>
+<p>Only the base URL changes. The UNESCO Thesaurus, for example:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">unesco</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_client.html">skosmos_client</a></span><span class="op">(</span><span class="st">"https://vocabularies.unesco.org/rest/v1/"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">unesco</span>, <span class="st">"en"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/skosmos_search.html">skosmos_search</a></span><span class="op">(</span><span class="va">unesco</span>, <span class="st">"education"</span>, lang <span class="op">=</span> <span class="st">"en"</span>, maxhits <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="../reference/skosmos_instances.html">skosmos_instances()</a></code> lists public services that have been
+tested with SkosmosR. The <a href="compatible-services.html">Compatible
+services</a> article has a worked example for each.</p>
+</div>
+<div class="section level2">
+<h2 id="work-with-the-results">6. Work with the results<a class="anchor" aria-label="anchor" href="#work-with-the-results"></a>
+</h2>
+<p>Functions that return JSON data give you <strong>tibbles</strong>.
+Nested structures, such as hierarchy and mapping details, stay as
+list-columns rather than being dropped.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">finto</span>, <span class="st">"en"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
-<span><span class="co"># c("tbl_df", "tbl", "data.frame")</span></span></code></pre></div>
-<p>Simple arrays become one-column tibbles. Arrays of concepts become
-ordinary multi-column tibbles. Nested JSON structures are retained as
-list-columns so that hierarchy and mapping information is not
-discarded.</p>
-<p><code><a href="../reference/skosmos_request.html">skosmos_request()</a></code> intentionally returns the original
-parsed JSON object for advanced users who need the exact server
-payload.</p>
-</div>
-<div class="section level2">
-<h2 id="apis-discussed-that-are-not-skosmos-rest-apis">5. APIs discussed that are not Skosmos REST APIs<a class="anchor" aria-label="anchor" href="#apis-discussed-that-are-not-skosmos-rest-apis"></a>
-</h2>
-<p>Not every vocabulary/data API is a Skosmos API. In particular,
-<code>https://data.unesco.org/api/explore/v2.1/</code> is an
-Opendatasoft Explore API and should not be used as a SkosmosR
-compatibility target. The OpenAIRE/Zenodo API mapping publication
-discussed alongside this project is useful background on
-terminology-service interoperability, but OpenAIRE itself is not a
-Skosmos REST endpoint.</p>
+<span><span class="co">#&gt; [1] "tbl_df"     "tbl"        "data.frame"</span></span></code></pre></div>
+<p>RDF functions return the vocabulary data itself, for use with RDF
+tools:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/skosmos_concept_data.html">skosmos_concept_data</a></span><span class="op">(</span><span class="va">forests</span>, format <span class="op">=</span> <span class="st">"text/turtle"</span><span class="op">)</span>         <span class="co"># Turtle text</span></span>
+<span><span class="fu"><a href="../reference/skosmos_rdf.html">skosmos_rdf</a></span><span class="op">(</span><span class="va">finto</span>, uri <span class="op">=</span> <span class="va">forests</span><span class="op">$</span><span class="va">uri</span>, vocid <span class="op">=</span> <span class="st">"yso"</span><span class="op">)</span>           <span class="co"># rdflib graph</span></span></code></pre></div>
+<p>If a service offers a route that SkosmosR has no function for,
+<code><a href="../reference/skosmos_request.html">skosmos_request()</a></code> calls it directly and returns the
+server’s JSON unchanged. For example, this returns the data behind
+<code><a href="../reference/skosmos_vocabulary_statistics.html">skosmos_vocabulary_statistics()</a></code> as raw JSON:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/skosmos_request.html">skosmos_request</a></span><span class="op">(</span><span class="va">finto</span>, path <span class="op">=</span> <span class="st">"yso/vocabularyStatistics"</span>,</span>
+<span>                query <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>lang <span class="op">=</span> <span class="st">"en"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>The <a href="function-reference.html">function guide</a> covers every
+function.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

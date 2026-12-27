@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>A General R Client for Skosmos REST APIs • SkosmosR</title>
+<title>Explore and Use Controlled Vocabularies Published with Skosmos • SkosmosR</title>
 <script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="A General R Client for Skosmos REST APIs">
-<meta name="description" content="A general-purpose client for Skosmos REST APIs. Provides tools to discover vocabularies, search and look up concepts, browse semantic relationships, retrieve statistics and indexes, inspect recently changed concepts, and download RDF data from any standards-compatible Skosmos instance. Client configuration supports custom endpoints, headers, authentication tokens, timeouts, retries, and user agents.">
-<meta property="og:description" content="A general-purpose client for Skosmos REST APIs. Provides tools to discover vocabularies, search and look up concepts, browse semantic relationships, retrieve statistics and indexes, inspect recently changed concepts, and download RDF data from any standards-compatible Skosmos instance. Client configuration supports custom endpoints, headers, authentication tokens, timeouts, retries, and user agents.">
+<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Explore and Use Controlled Vocabularies Published with Skosmos">
+<meta name="description" content="Access controlled vocabularies, thesauri and other knowledge organization systems published with Skosmos &lt;https://skosmos.org/&gt;, such as Finto, the UNESCO Thesaurus and AGROVOC. Discover concepts, retrieve multilingual labels, explore semantic relationships, and access vocabulary statistics, indexes and RDF data for metadata enrichment and reproducible research. Supports compatible Skosmos REST API version 1 deployments, with configurable endpoints, headers, authentication tokens, timeouts, retries and user agents.">
+<meta property="og:description" content="Access controlled vocabularies, thesauri and other knowledge organization systems published with Skosmos &lt;https://skosmos.org/&gt;, such as Finto, the UNESCO Thesaurus and AGROVOC. Discover concepts, retrieve multilingual labels, explore semantic relationships, and access vocabulary statistics, indexes and RDF data for metadata enrichment and reproducible research. Supports compatible Skosmos REST API version 1 deployments, with configurable endpoints, headers, authentication tokens, timeouts, retries and user agents.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -34,13 +34,17 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="articles/function-reference.html">Function-by-function guide</a></li>
-    <li><a class="dropdown-item" href="articles/getting-started.html">Getting started with SkosmosR</a></li>
+<li><a class="dropdown-item" href="articles/getting-started.html">Getting started with SkosmosR</a></li>
+    <li><a class="dropdown-item" href="articles/fennica-workflow.html">Finding more of Fennica with a controlled vocabulary</a></li>
+    <li><a class="dropdown-item" href="articles/compatible-services.html">Compatible Skosmos services</a></li>
+    <li><a class="dropdown-item" href="articles/function-reference.html">Function-by-function guide</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
       </ul>
-<ul class="navbar-nav"></ul>
+<ul class="navbar-nav">
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/ake123/SkosmosR/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+      </ul>
 </div>
 
 
@@ -50,32 +54,129 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="skosmosr">SkosmosR<a class="anchor" aria-label="anchor" href="#skosmosr"></a>
 </h1></div>
-<p><code>SkosmosR</code> is a general R client for standards-compatible <strong>Skosmos REST API v1</strong> deployments. It is not tied to Finto: users supply the REST v1 base URL for any Skosmos installation.</p>
-<p>High-level JSON functions return <strong>tibbles</strong>. Nested Skosmos structures are preserved as list-columns. RDF helpers return RDF text/raw data or <code>rdflib</code> graphs, while <code><a href="reference/skosmos_request.html">skosmos_request()</a></code> gives direct access to the original JSON payload for deployment-specific routes.</p>
+<p><strong>Explore and use structured knowledge from open vocabulary services directly in R.</strong></p>
+<p>Researchers often work with data described using different words, languages and levels of detail. For example, a bibliographic search for <em>forests</em> may miss records indexed with more specific terms, while Finnish and English descriptions of the same subject may be difficult to combine. Controlled vocabularies help address these problems by providing consistent concepts, multilingual labels and explicit relationships between concepts.</p>
+<div class="section level2">
+<h2 id="what-is-skosmos">What is Skosmos?<a class="anchor" aria-label="anchor" href="#what-is-skosmos"></a>
+</h2>
+<p><a href="https://skosmos.org/" class="external-link">Skosmos</a> is open-source software, developed at the National Library of Finland, for publishing controlled vocabularies and thesauri on the web: lists of concepts with labels in several languages and links between broader, narrower and related concepts. Services such as <a href="https://finto.fi/" class="external-link">Finto</a>, the <a href="https://vocabularies.unesco.org/" class="external-link">UNESCO Thesaurus</a> and <a href="https://agrovoc.fao.org/browse/" class="external-link">FAO AGROVOC</a> run on it. They all store their vocabularies in the <a href="https://www.w3.org/2004/02/skos/" class="external-link">SKOS</a> standard and offer the same web API, which is what SkosmosR uses.</p>
+<p><strong>SkosmosR</strong> brings these resources into R, allowing researchers, librarians and data analysts to incorporate structured knowledge into reproducible data analysis without writing their own API requests.</p>
+</div>
+<div class="section level2">
+<h2 id="why-use-skosmosr">Why use SkosmosR?<a class="anchor" aria-label="anchor" href="#why-use-skosmosr"></a>
+</h2>
+<ul>
+<li>Find concepts and their preferred labels in different languages.</li>
+<li>Discover broader, narrower and related concepts to expand searches or group detailed topics.</li>
+<li>Harmonize metadata using stable concept identifiers (URIs), rather than relying only on text labels.</li>
+<li>Explore links between vocabularies and retrieve machine-readable RDF data where available.</li>
+<li>Reuse the same R interface across compatible vocabulary services in different research domains.</li>
+</ul>
+</div>
+<div class="section level2">
+<h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
+</h2>
+<p>SkosmosR is not yet on CRAN. Install it from GitHub:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/ake123/SkosmosR" class="external-link">SkosmosR</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
+<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"fennicahub/SkosmosR"</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="getting-started">Getting started<a class="anchor" aria-label="anchor" href="#getting-started"></a>
+</h2>
+<p>Suppose we want to explore how forests are described in a controlled vocabulary. We look up the Finnish term <em>metsät</em> in the General Finnish Ontology (YSO) through Finto, then ask for its English label and its more specific concepts.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ake123.github.io/SkosmosR/">SkosmosR</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">finto</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/skosmos_client.html">skosmos_client</a></span><span class="op">(</span><span class="st">"https://api.finto.fi/rest/v1/"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="reference/skosmos_vocabularies.html">skosmos_vocabularies</a></span><span class="op">(</span><span class="va">finto</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/skosmos_search.html">skosmos_search</a></span><span class="op">(</span><span class="va">finto</span>, <span class="st">"forest"</span>, vocabs <span class="op">=</span> <span class="st">"yso"</span>, lang <span class="op">=</span> <span class="st">"en"</span>, maxhits <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span><span class="co"># Find the concept by its Finnish label (check `hits` if it matches several)</span></span>
+<span><span class="va">hits</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/skosmos_lookup.html">skosmos_lookup</a></span><span class="op">(</span><span class="va">finto</span>, <span class="st">"yso"</span>, <span class="st">"metsät"</span>, lang <span class="op">=</span> <span class="st">"fi"</span><span class="op">)</span></span>
+<span><span class="va">forest</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/skosmos_concept.html">skosmos_concept</a></span><span class="op">(</span><span class="va">finto</span>, <span class="st">"yso"</span>, <span class="va">hits</span><span class="op">$</span><span class="va">uri</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">concept</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/skosmos_concept.html">skosmos_concept</a></span><span class="op">(</span></span>
-<span>  <span class="va">finto</span>,</span>
-<span>  <span class="st">"yso"</span>,</span>
-<span>  <span class="st">"http://www.yso.fi/onto/yso/p7160"</span></span>
-<span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/skosmos_label.html">skosmos_label</a></span><span class="op">(</span><span class="va">forest</span>, <span class="st">"en"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 1</span></span>
+<span><span class="co">#&gt;   prefLabel</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;    </span></span>
+<span><span class="co">#&gt; 1 forests  </span></span>
 <span></span>
-<span><span class="fu"><a href="reference/skosmos_label.html">skosmos_label</a></span><span class="op">(</span><span class="va">concept</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/skosmos_broader.html">skosmos_broader</a></span><span class="op">(</span><span class="va">concept</span>, <span class="st">"en"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/skosmos_narrower.html">skosmos_narrower</a></span><span class="op">(</span><span class="va">concept</span>, <span class="st">"en"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="reference/skosmos_narrower.html">skosmos_narrower</a></span><span class="op">(</span><span class="va">forest</span>, <span class="st">"en"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 26 × 2</span></span>
+<span><span class="co">#&gt;    uri                                prefLabel            </span></span>
+<span><span class="co">#&gt;    &lt;chr&gt;                              &lt;chr&gt;                </span></span>
+<span><span class="co">#&gt;  1 http://www.yso.fi/onto/yso/p15949  taiga forests        </span></span>
+<span><span class="co">#&gt;  2 http://www.yso.fi/onto/yso/p18783  groves               </span></span>
+<span><span class="co">#&gt;  3 http://www.yso.fi/onto/yso/p20346  protection forests   </span></span>
+<span><span class="co">#&gt;  4 http://www.yso.fi/onto/yso/p21426  energy forests       </span></span>
+<span><span class="co">#&gt;  5 http://www.yso.fi/onto/yso/p11322  private forests      </span></span>
+<span><span class="co">#&gt;  6 http://www.yso.fi/onto/yso/p11320  state forests        </span></span>
+<span><span class="co">#&gt;  7 http://www.yso.fi/onto/yso/p11323  jointly owned forests</span></span>
+<span><span class="co">#&gt;  8 http://www.yso.fi/onto/yso/p040846 secondary forests    </span></span>
+<span><span class="co">#&gt;  9 http://www.yso.fi/onto/yso/p3621   old growth forests   </span></span>
+<span><span class="co">#&gt; 10 http://www.yso.fi/onto/yso/p22582  experimental forests </span></span>
+<span><span class="co">#&gt; # ℹ 16 more rows</span></span></code></pre></div>
+<p>The URI identifies the same concept in every language: <code>skosmos_label(forest, "sv")</code> gives the Swedish <em>skogar</em>. Each narrower concept is a search term that a plain search for <em>forests</em> would miss, and <code><a href="reference/skosmos_broader.html">skosmos_broader()</a></code> goes the other way, grouping detailed subjects into larger themes.</p>
+</div>
 <div class="section level2">
-<h2 id="public-compatibility-examples">Public compatibility examples<a class="anchor" aria-label="anchor" href="#public-compatibility-examples"></a>
+<h2 id="applied-example-analysing-fennica-bibliographic-data">Applied example: analysing Fennica bibliographic data<a class="anchor" aria-label="anchor" href="#applied-example-analysing-fennica-bibliographic-data"></a>
 </h2>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<p>How much of Fennica, the Finnish national bibliography, does a subject search for <em>metsät</em> (forests) miss? The article <a href="https://fennicahub.github.io/SkosmosR/articles/fennica-workflow.html" class="external-link">Finding more of Fennica with a controlled vocabulary</a> answers this with three packages:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th>Package</th>
+<th>Role</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>SkosmosR</td>
+<td>Finds the concept <em>forests</em> and its narrower concepts, with Finnish, Swedish and English labels.</td>
+</tr>
+<tr>
+<td><a href="https://fennicahub.github.io/finna/" class="external-link">finna</a></td>
+<td>Counts and retrieves Fennica records through the Finna API.</td>
+</tr>
+<tr>
+<td><a href="https://fennicahub.github.io/finto/" class="external-link">finto</a></td>
+<td>Adds Finto-specific person data: names, life dates and professions of authors from KANTO.</td>
+</tr>
+</tbody>
+</table>
+<p>The article compares a search for the single term with searches that add the narrower concepts and their Swedish labels, using full Fennica record counts. It plots the difference by decade and lists examples of records the single-term search missed. The page is rebuilt from the live services with the website, so its numbers stay current. The same approach works for other subjects, collections and vocabulary services.</p>
+</div>
+<div class="section level2">
+<h2 id="beyond-finto">Beyond Finto<a class="anchor" aria-label="anchor" href="#beyond-finto"></a>
+</h2>
+<p>SkosmosR is a general R client for compatible Skosmos REST API v1 deployments. Supply the REST base URL of the vocabulary service you wish to use. For example, the same search function can be used with the UNESCO Thesaurus:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">unesco</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/skosmos_client.html">skosmos_client</a></span><span class="op">(</span><span class="st">"https://vocabularies.unesco.org/rest/v1/"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/skosmos_search.html">skosmos_search</a></span><span class="op">(</span><span class="va">unesco</span>, <span class="st">"education"</span>, lang <span class="op">=</span> <span class="st">"en"</span>, maxhits <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></code></pre></div>
+<p>Explore the bundled registry of public compatibility examples:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/skosmos_instances.html">skosmos_instances</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>The bundled convenience registry currently includes examples from Finto, UNESCO Vocabulary Services, FAO AGROVOC, NFFA-Europe, MET Norway, ILC4CLARIN, CLARIN CLAVAS, Loterre, ACTRIS, University of Oslo, ZPID and University of Bologna /DH.arc. Public deployments may move or change, so the registry is not an exhaustive census.</p>
-<p>See <code><a href="articles/getting-started.html">vignette("getting-started", package = "SkosmosR")</a></code> for examples covering the full high-level API surface and the public services discussed during development.</p>
+<p>The registry includes services in cultural heritage, agriculture, linguistics, psychology, climate and other domains; the <a href="https://fennicahub.github.io/SkosmosR/articles/compatible-services.html" class="external-link">Compatible services</a> article has an example for each. Endpoints and capabilities may change, and the registry is not an exhaustive list of installations.</p>
+</div>
+<div class="section level2">
+<h2 id="working-with-the-results">Working with the results<a class="anchor" aria-label="anchor" href="#working-with-the-results"></a>
+</h2>
+<p>High-level JSON functions return tibbles, with nested structures retained as list-columns. RDF helpers return RDF text/raw data or <code>rdflib</code> graphs. For advanced or deployment-specific requests, <code><a href="reference/skosmos_request.html">skosmos_request()</a></code> provides access to the original JSON payload. Supported routes and languages depend on the selected service and vocabulary.</p>
+</div>
+<div class="section level2">
+<h2 id="documentation-and-contributions">Documentation and contributions<a class="anchor" aria-label="anchor" href="#documentation-and-contributions"></a>
+</h2>
+<ul>
+<li><a href="https://fennicahub.github.io/SkosmosR/articles/getting-started.html" class="external-link">Getting started</a></li>
+<li><a href="https://fennicahub.github.io/SkosmosR/articles/fennica-workflow.html" class="external-link">Finding more of Fennica with a controlled vocabulary</a></li>
+<li><a href="https://fennicahub.github.io/SkosmosR/articles/compatible-services.html" class="external-link">Compatible services</a></li>
+<li>
+<a href="https://fennicahub.github.io/SkosmosR/articles/function-reference.html" class="external-link">Function guide</a> and <a href="https://fennicahub.github.io/SkosmosR/reference/index.html" class="external-link">reference</a>
+</li>
+<li><a href="https://github.com/fennicahub/SkosmosR/issues" class="external-link">Report an issue or suggest an improvement</a></li>
+</ul>
+<p>When reusing vocabulary data, cite the source service and follow its licensing and attribution requirements.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
