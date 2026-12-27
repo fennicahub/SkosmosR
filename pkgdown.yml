@@ -6,7 +6,7 @@ articles:
   articles/fennica-workflow: fennica-workflow.html
   function-reference: function-reference.html
   getting-started: getting-started.html
-last_built: 2026-12-27T20:06Z
+last_built: 2026-12-27T20:11Z
 urls:
-  reference: https://ake123.github.io/SkosmosR/reference
-  article: https://ake123.github.io/SkosmosR/articles
+  reference: https://fennicahub.github.io/SkosmosR/reference
+  article: https://fennicahub.github.io/SkosmosR/articles
